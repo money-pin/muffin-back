@@ -68,8 +68,6 @@ class StatsControllerDocsTest {
                 128_000L,
                 new BigDecimal("12.8"),
                 List.of(
-                        new GraphPointResponse(LocalDate.of(2026, 5, 2), new BigDecimal("0.0")),
-                        new GraphPointResponse(LocalDate.of(2026, 5, 3), new BigDecimal("0.0")),
                         new GraphPointResponse(LocalDate.of(2026, 5, 4), new BigDecimal("2.1")),
                         new GraphPointResponse(LocalDate.of(2026, 5, 5), new BigDecimal("4.5")),
                         new GraphPointResponse(LocalDate.of(2026, 5, 6), new BigDecimal("4.5")),
@@ -94,9 +92,10 @@ class StatsControllerDocsTest {
                                 fieldWithPath("result.cumulativeProfitAmount").description("누적 손익금(손실 시 음수)"),
                                 fieldWithPath("result.cumulativeProfitRate")
                                         .description("누적 손익률(%). 초기자본 100만 기준, 소수 첫째자리"),
-                                fieldWithPath("result.graph[].date").description("날짜(KST). 최근 정산일 포함 7일"),
+                                fieldWithPath("result.graph[].date")
+                                        .description("날짜(KST), 오름차순. 오늘 포함 최근 7일 중 첫 정산일 이후만(0~7개)"),
                                 fieldWithPath("result.graph[].cumulativeProfitRate")
-                                        .description("해당 일자까지의 누적 손익률(%). 미투자일은 직전 값 유지"),
+                                        .description("해당 일자까지의 누적 손익률(%). 미투자일·주말은 직전 값 유지, 0.0은 실제 0%"),
                                 fieldWithPath("result.topSectors[].rank").description("순위(1~3)"),
                                 fieldWithPath("result.topSectors[].sectorCode").description("섹터 코드"),
                                 fieldWithPath("result.topSectors[].sectorName").description("섹터 표시명"),
@@ -116,11 +115,8 @@ class StatsControllerDocsTest {
     @Test
     @DisplayName("정산 이력 없는 신규 사용자 빈 상태 응답 문서화")
     void documentEmptySummary(RestDocumentationContextProvider restDocumentation) throws Exception {
-        List<GraphPointResponse> flatGraph = java.util.stream.IntStream.rangeClosed(0, 6)
-                .mapToObj(i -> new GraphPointResponse(LocalDate.of(2026, 5, 2).plusDays(i), new BigDecimal("0.0")))
-                .toList();
         StatsSummaryResponse response =
-                new StatsSummaryResponse(null, 0L, new BigDecimal("0.0"), flatGraph, List.of(), null);
+                new StatsSummaryResponse(null, 0L, new BigDecimal("0.0"), List.of(), List.of(), null);
         MockMvc mockMvc = mockMvcWith(summaryStub(response), restDocumentation);
 
         mockMvc.perform(get("/api/stats/summary"))
@@ -131,12 +127,10 @@ class StatsControllerDocsTest {
                                 fieldWithPath("isSuccess").description("성공 여부"),
                                 fieldWithPath("code").description("응답 코드"),
                                 fieldWithPath("message").description("응답 메시지"),
-                                fieldWithPath("result.investDate").description("정산 이력이 없어 null"),
+                                fieldWithPath("result.investDate").description("정산 이력이 없어 null(정산 이력 없음 판단 기준)"),
                                 fieldWithPath("result.cumulativeProfitAmount").description("누적 손익금(이력 없음: 0)"),
                                 fieldWithPath("result.cumulativeProfitRate").description("누적 손익률(이력 없음: 0.0)"),
-                                fieldWithPath("result.graph[].date").description("오늘 포함 7일(이력 없어도 항상 7일치)"),
-                                fieldWithPath("result.graph[].cumulativeProfitRate")
-                                        .description("전부 0.0(이력 없음)"),
+                                fieldWithPath("result.graph").description("빈 배열(정산 이력 없음)"),
                                 fieldWithPath("result.topSectors").description("빈 배열(투자 이력 없음)"),
                                 fieldWithPath("result.investmentType").description("투자 이력이 없어 null"))));
     }

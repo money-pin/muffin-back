@@ -43,18 +43,14 @@ class StatsQueryServiceTest {
     private static final LocalDate DAY_8 = LocalDate.of(2026, 5, 8);
 
     @Test
-    @DisplayName("정산 이력이 없으면 investDate/성향은 null, 누적 0, 그래프는 오늘 포함 7일치 0%, TOP3는 빈 배열이다")
+    @DisplayName("정산 이력이 없으면 investDate/성향은 null, 누적 0, 그래프와 TOP3는 빈 배열이다")
     void getSummary_emptyState() {
         StatsSummaryResponse response = serviceWith(List.of(), List.of()).getSummary(1L);
 
         assertNull(response.investDate());
         assertEquals(0L, response.cumulativeProfitAmount());
         assertEquals(new BigDecimal("0.0"), response.cumulativeProfitRate());
-        assertEquals(7, response.graph().size());
-        assertEquals(TODAY.minusDays(6), response.graph().get(0).date());
-        assertEquals(TODAY, response.graph().get(6).date());
-        assertTrue(response.graph().stream()
-                .allMatch(point -> point.cumulativeProfitRate().equals(new BigDecimal("0.0"))));
+        assertTrue(response.graph().isEmpty());
         assertTrue(response.topSectors().isEmpty());
         assertNull(response.investmentType());
     }
@@ -73,22 +69,59 @@ class StatsQueryServiceTest {
     }
 
     @Test
-    @DisplayName("그래프는 최근 정산일 포함 7일이고, 최초 투자 이전은 0, 미투자일은 직전 누적을 유지한다")
-    void getSummary_graphCarryForward() {
+    @DisplayName("그래프는 오늘 포함 7일 중 첫 정산일부터 오름차순이고, 미투자일과 주말은 직전 누적을 유지한다")
+    void getSummary_graphStartsFromFirstSettlementAndCarriesForward() {
+        // 오늘(7/19 일요일) 기준 7/13 ~ 7/19 중 첫 정산(7/15) 이전인 7/13, 7/14는 제외
+        StatsSummaryResponse response = serviceWith(
+                        List.of(
+                                new DailyProfitProjection(LocalDate.of(2026, 7, 15), 45_000L),
+                                new DailyProfitProjection(LocalDate.of(2026, 7, 17), 83_000L)),
+                        List.of())
+                .getSummary(1L);
+
+        assertGraph(
+                response,
+                LocalDate.of(2026, 7, 15),
+                "4.5", // 7/15 첫 정산
+                "4.5", // 7/16 미투자일 유지
+                "12.8", // 7/17
+                "12.8", // 7/18 토요일 유지
+                "12.8"); // 7/19 일요일(오늘) 유지
+    }
+
+    @Test
+    @DisplayName("마지막 정산이 7일보다 오래됐으면 오늘 포함 7일 모두 마지막 누적 수익률이다")
+    void getSummary_graphCarriesForwardWhenLastSettlementBeforeWindow() {
         StatsSummaryResponse response = serviceWith(
                         List.of(new DailyProfitProjection(DAY_5, 45_000L), new DailyProfitProjection(DAY_8, 83_000L)),
                         List.of())
                 .getSummary(1L);
 
-        assertEquals(7, response.graph().size());
-        // 5/2 ~ 5/8. 최초 정산(5/5) 이전은 0, 5/5~5/7은 4.5 유지, 5/8은 12.8(=헤드라인)
-        assertEquals(LocalDate.of(2026, 5, 2), response.graph().get(0).date());
-        assertEquals(new BigDecimal("0.0"), response.graph().get(0).cumulativeProfitRate());
-        assertEquals(new BigDecimal("0.0"), response.graph().get(2).cumulativeProfitRate()); // 5/4
-        assertEquals(new BigDecimal("4.5"), response.graph().get(3).cumulativeProfitRate()); // 5/5
-        assertEquals(new BigDecimal("4.5"), response.graph().get(5).cumulativeProfitRate()); // 5/7 carry-forward
-        assertEquals(DAY_8, response.graph().get(6).date());
-        assertEquals(new BigDecimal("12.8"), response.graph().get(6).cumulativeProfitRate());
+        assertEquals(DAY_8, response.investDate());
+        assertGraph(response, TODAY.minusDays(6), "12.8", "12.8", "12.8", "12.8", "12.8", "12.8", "12.8");
+    }
+
+    @Test
+    @DisplayName("첫 정산 이후 실제 누적 수익률이 0%인 날은 그래프에 0.0으로 그대로 포함된다")
+    void getSummary_graphKeepsActualZeroRate() {
+        StatsSummaryResponse response = serviceWith(
+                        List.of(
+                                new DailyProfitProjection(LocalDate.of(2026, 7, 14), 0L),
+                                new DailyProfitProjection(LocalDate.of(2026, 7, 15), 30_000L),
+                                new DailyProfitProjection(LocalDate.of(2026, 7, 16), -30_000L)),
+                        List.of())
+                .getSummary(1L);
+
+        assertGraph(response, LocalDate.of(2026, 7, 14), "0.0", "3.0", "0.0", "0.0", "0.0", "0.0");
+    }
+
+    @Test
+    @DisplayName("오늘이 첫 정산일이면 그래프는 오늘 한 점이다")
+    void getSummary_graphSinglePointWhenFirstSettlementToday() {
+        StatsSummaryResponse response = serviceWith(List.of(new DailyProfitProjection(TODAY, 10_000L)), List.of())
+                .getSummary(1L);
+
+        assertGraph(response, TODAY, "1.0");
     }
 
     @Test
@@ -346,6 +379,15 @@ class StatsQueryServiceTest {
         assertEquals(0L, gold.profitAmount());
         assertEquals(new BigDecimal("0.0"), gold.profitRate());
         assertTrue(gold.isFallback());
+    }
+
+    /** 그래프가 firstDate부터 하루씩 오름차순으로 이어지고 각 점의 누적 수익률이 rates와 같은지 검증한다. */
+    private void assertGraph(StatsSummaryResponse response, LocalDate firstDate, String... rates) {
+        assertEquals(rates.length, response.graph().size());
+        for (int i = 0; i < rates.length; i++) {
+            assertEquals(firstDate.plusDays(i), response.graph().get(i).date());
+            assertEquals(new BigDecimal(rates[i]), response.graph().get(i).cumulativeProfitRate());
+        }
     }
 
     private StatsQueryService serviceWith(
