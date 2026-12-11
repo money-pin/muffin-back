@@ -24,7 +24,8 @@ public interface StatsApi {
     @ApiResponses({
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
                 responseCode = "200",
-                description = "조회 성공. 정산 이력이 없으면 investDate/investmentType은 생략되고 graph/topSectors는 빈 배열이다."),
+                description = "조회 성공. graph는 오늘 포함 최근 7일 중 첫 정산일 이후 날짜만 오름차순으로 담는다(0~7개). "
+                        + "정산 이력이 없으면 investDate/investmentType은 null이고 graph/topSectors는 빈 배열이다."),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
                 responseCode = "401",
                 description = "인증이 필요합니다. (AUTH_401_001)")

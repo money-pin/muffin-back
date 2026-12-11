@@ -1456,7 +1456,10 @@ include::{snippets}/scrap-not-published/response-fields.adoc[]
 가입 이후 누적 손익, 최근 7일 누적 수익률 그래프, 수익 TOP3 섹터, 투자 성향을 한 번에 조회한다. 정산 완료(SETTLED)된 투자만 집계한다.
 
 * 누적 수익률: 초기자본 100만원 기준(`누적 손익금 / 1,000,000 × 100`), 소수 첫째자리.
-* 그래프: 가장 최근 정산일을 포함한 직전 7일. 각 날짜는 그 날까지의 누적 수익률이며, 투자하지 않은 날은 직전 누적을 그대로 유지한다(손실 시 음수).
+* 그래프: 오늘(KST)을 포함한 최근 7일(6일 전 ~ 오늘)을 날짜 오름차순으로 반환한다. 각 날짜는 그 날까지의 누적 수익률이다(손실 시 음수).
+** 첫 정산일(가장 이른 정산 완료 투자의 투자일) 이전 날짜는 제외하므로 0~7개다.
+** 첫 정산 이후 투자하지 않은 날과 주말은 직전 누적 수익률을 그대로 유지한다.
+** 그래프에 있는 `0.0`은 실제 0% 수익률이다.
 * TOP3 섹터: 섹터 누적 수익률(그 섹터 누적 매수금 기준) 내림차순 3개.
 * 투자 성향: 섹터 그룹별 누적 매수 비중으로 판정(STABLE/BALANCED/GROWTH/AGGRESSIVE).
 
@@ -1473,7 +1476,7 @@ include::{snippets}/stats-summary/response-fields.adoc[]
 
 ==== 응답 - 정산 이력 없음(빈 상태)
 
-정산 완료 이력이 없는 신규 사용자는 `investDate`/`investmentType`이 생략되고 `graph`/`topSectors`가 빈 배열이다.
+정산 완료 이력이 없는 신규 사용자는 `investDate`/`investmentType`이 `null`이고 `graph`/`topSectors`가 빈 배열이다. 정산 이력 유무는 `investDate`가 `null`인지로 판단한다.
 
 include::{snippets}/stats-summary-empty/http-response.adoc[]
 include::{snippets}/stats-summary-empty/response-fields.adoc[]

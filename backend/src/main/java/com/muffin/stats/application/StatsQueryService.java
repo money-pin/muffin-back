@@ -61,9 +61,7 @@ public class StatsQueryService {
     public StatsSummaryResponse getSummary(Long userId) {
         List<DailyProfitProjection> dailyProfits = statsSummaryQueryRepository.findSettledDailyProfits(userId);
         if (dailyProfits.isEmpty()) {
-            LocalDate today = LocalDate.now(clock);
-            return new StatsSummaryResponse(
-                    null, 0L, rateOverCapital(0L), buildGraph(new TreeMap<>(), today), List.of(), null);
+            return new StatsSummaryResponse(null, 0L, rateOverCapital(0L), List.of(), List.of(), null);
         }
 
         TreeMap<LocalDate, Long> cumulativeByDate = accumulate(dailyProfits);
@@ -76,7 +74,7 @@ public class StatsQueryService {
                 latestDate,
                 cumulativeAmount,
                 rateOverCapital(cumulativeAmount),
-                buildGraph(cumulativeByDate, latestDate),
+                buildGraph(cumulativeByDate, LocalDate.now(clock)),
                 buildTopSectors(sectorStats),
                 buildInvestmentType(sectorStats));
     }
@@ -174,14 +172,22 @@ public class StatsQueryService {
         return cumulativeByDate;
     }
 
-    /** 최근 정산일(anchor) 포함 직전 7일. 각 날짜는 그 날 이하 최신 누적을 유지(carry-forward), 최초 투자 이전은 0. */
-    private List<GraphPointResponse> buildGraph(TreeMap<LocalDate, Long> cumulativeByDate, LocalDate anchor) {
-        LocalDate start = anchor.minusDays(GRAPH_DAYS - 1L);
+    /**
+     * 오늘 포함 최근 7일(6일 전 ~ 오늘) 누적 수익률 그래프, 날짜 오름차순.
+     *
+     * <p>첫 정산일(가장 이른 정산 완료 투자의 투자일) 이전 날짜는 값이 없으므로 제외한다. 그래서 그래프에 있는 점은 모두 실제 누적 수익률이고, 0.0도 실제
+     * 0%다. 첫 정산 이후 투자하지 않은 날(주말 포함)은 그 날 이하 최신 누적을 유지한다(carry-forward).
+     *
+     * @param cumulativeByDate 비어 있지 않은 (투자일 → 그 날까지 누적손익) 맵
+     */
+    private List<GraphPointResponse> buildGraph(TreeMap<LocalDate, Long> cumulativeByDate, LocalDate today) {
+        LocalDate windowStart = today.minusDays(GRAPH_DAYS - 1L);
+        LocalDate firstSettledDate = cumulativeByDate.firstKey();
+        LocalDate start = firstSettledDate.isAfter(windowStart) ? firstSettledDate : windowStart;
+
         List<GraphPointResponse> graph = new ArrayList<>(GRAPH_DAYS);
-        for (int i = 0; i < GRAPH_DAYS; i++) {
-            LocalDate day = start.plusDays(i);
-            Map.Entry<LocalDate, Long> entry = cumulativeByDate.floorEntry(day);
-            long cumulative = (entry == null) ? 0L : entry.getValue();
+        for (LocalDate day = start; !day.isAfter(today); day = day.plusDays(1)) {
+            long cumulative = cumulativeByDate.floorEntry(day).getValue();
             graph.add(new GraphPointResponse(day, rateOverCapital(cumulative)));
         }
         return graph;
