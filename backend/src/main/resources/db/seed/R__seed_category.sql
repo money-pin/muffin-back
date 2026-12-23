@@ -11,7 +11,7 @@ VALUES
   ('경제', NULL, NOW(6)),
   ('증권', NULL, NOW(6)),
   ('세계', NULL, NOW(6)),
-  ('기업·경영', NULL, NOW(6)),
+  ('기업', NULL, NOW(6)),
   ('부동산', NULL, NOW(6)),
   ('정치', NULL, NOW(6)),
   ('사회', NULL, NOW(6)) AS new_category

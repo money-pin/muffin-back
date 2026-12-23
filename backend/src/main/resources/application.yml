@@ -179,7 +179,7 @@ muffin:
           url: ${NEWS_RSS_STOCK_URL:https://www.mk.co.kr/rss/50200011/}
         - category: 세계
           url: ${NEWS_RSS_WORLD_URL:https://www.mk.co.kr/rss/30300018/}
-        - category: 기업·경영
+        - category: 기업
           url: ${NEWS_RSS_BUSINESS_URL:https://www.mk.co.kr/rss/50100032/}
         - category: 부동산
           url: ${NEWS_RSS_REALESTATE_URL:https://www.mk.co.kr/rss/50300009/}
