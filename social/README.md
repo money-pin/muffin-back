@@ -4,8 +4,8 @@
 
 ## 설정
 1. 서버: AWS SSM Parameter Store에 `SOCIAL_API_KEY`(긴 무작위 문자열)를 추가하고 배포한다.
-2. 인스타: 프로페셔널 계정으로 전환하고, Meta 개발자 앱(Instagram API with Instagram Login)에서
-   `instagram_business_content_publish` 권한의 장기 토큰과 계정 ID를 발급한다.
+2. 인스타: 프로페셔널 계정으로 전환하고, Meta 개발자 앱(Instagram API with Unified Login)에
+   비즈니스 포트폴리오를 연결한 뒤 `instagram_content_publish` 권한의 토큰과 인스타 계정 ID를 발급한다.
 3. 텔레그램: @BotFather로 봇을 만들고, 봇에게 아무 말이나 보낸 뒤 채팅 ID를 확인한다.
 4. GitHub 저장소 Settings → Secrets → Actions: `SOCIAL_API_KEY`, `IG_USER_ID`, `IG_TOKEN`,
    `TELEGRAM_TOKEN`, `TELEGRAM_CHAT_ID`.
@@ -15,6 +15,6 @@
    헤더 `Authorization: Bearer <이 저장소의 Actions 쓰기 권한만 가진 토큰>`.
 
 ## 알아둘 것
-- 인스타 장기 토큰은 60일이면 만료된다. 만료 전에 갱신해 `IG_TOKEN`을 바꾼다.
+- 토큰 만료일은 발급 화면에서 확인한다. 만료되면 다시 발급해 `IG_TOKEN`을 바꾼다.
 - 만든 이미지는 `ig-media` 브랜치에 공개로 쌓인다.
 - 글꼴: Pretendard (SIL OFL, `assets/fonts/LICENSE.txt`).

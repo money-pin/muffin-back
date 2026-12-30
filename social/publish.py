@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 import requests
 from common import CHAT, notify, telegram
 
-API = "https://graph.instagram.com/v27.0"
+API = "https://graph.facebook.com/v27.0"
 
 
 def approved(message_id):
