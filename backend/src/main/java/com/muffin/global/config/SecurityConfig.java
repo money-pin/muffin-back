@@ -64,6 +64,8 @@ public class SecurityConfig {
                                 "/v3/api-docs/**",
                                 "/docs/**",
                                 "/api/health/readiness",
+                                // 인스타그램 자동 게시용. 컨트롤러가 X-Social-Key로 직접 인증한다.
+                                "/api/social/daily",
                                 // 온박스 수집기(Alloy)가 인증 없이 긁어간다. 외부 노출은 네트워크에서 막는다:
                                 // EC2 보안그룹이 80/443만 열어 8080 직접 접근이 불가능하고, Nginx가 /actuator를 차단한다.
                                 "/actuator/health",

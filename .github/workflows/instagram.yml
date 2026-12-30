@@ -1,0 +1,56 @@
+name: instagram
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [preview, publish]
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: instagram
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r social/requirements.txt
+      # 만든 이미지는 ig-media 브랜치에 보관한다. 인스타가 가져갈 공개 주소가 필요하다.
+      - name: Prepare media branch
+        run: |
+          if git ls-remote --exit-code origin ig-media >/dev/null; then
+            git fetch --depth=1 origin ig-media
+            git worktree add -B ig-media ../media FETCH_HEAD
+          else
+            git worktree add --detach ../media
+            git -C ../media checkout --orphan ig-media
+            git -C ../media rm -rfq .
+          fi
+      - name: Run
+        run: |
+          export MEDIA_DIR="$GITHUB_WORKSPACE/../media"
+          export MEDIA_BASE_URL="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$(git -C "$MEDIA_DIR" rev-parse HEAD 2>/dev/null || echo none)"
+          python "social/$MODE.py"
+        env:
+          MODE: ${{ inputs.mode }}
+          MUFFIN_API_URL: https://api.muffin.ai.kr/api/social/daily
+          SOCIAL_API_KEY: ${{ secrets.SOCIAL_API_KEY }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      - name: Save media
+        if: always()
+        run: |
+          cd ../media
+          git add -A
+          git diff --cached --quiet && exit 0
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "instagram: $(TZ=Asia/Seoul date +%F)"
+          git push -q origin ig-media
