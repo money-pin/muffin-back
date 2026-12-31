@@ -28,9 +28,8 @@ public class SocialDailyQueryService {
     public SocialDailyResponse getDaily() {
         LocalDate today = LocalDate.now(clock);
         BriefingResponse briefing = briefingQueryService.getTodayBriefing();
-        String headline = briefing.status() == BriefingStatus.PUBLISHED && briefing.isToday()
-                ? briefing.headline()
-                : null;
+        String headline =
+                briefing.status() == BriefingStatus.PUBLISHED && briefing.isToday() ? briefing.headline() : null;
 
         // 아침 수집분에는 전날 작성된 기사가 섞여 있어 전날 0시부터 본다.
         List<Object[]> candidates = entityManager
@@ -64,8 +63,7 @@ public class SocialDailyQueryService {
                     .setMaxResults(1)
                     .getResultList();
             if (!sector.isEmpty()) {
-                items.add(new SocialDailyResponse.Item(
-                        (Long) row[0], (String) row[1], sector.get(0), (Long) row[2]));
+                items.add(new SocialDailyResponse.Item((Long) row[0], (String) row[1], sector.get(0), (Long) row[2]));
             }
             if (items.size() == NEWS_COUNT) {
                 break;

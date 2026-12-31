@@ -24,7 +24,8 @@ public class SocialDailyController {
     }
 
     @GetMapping("/api/social/daily")
-    public ResponseEntity<SocialDailyResponse> getDaily(@RequestHeader(name = "X-Social-Key", required = false) String key) {
+    public ResponseEntity<SocialDailyResponse> getDaily(
+            @RequestHeader(name = "X-Social-Key", required = false) String key) {
         // 키가 설정되지 않은 환경에서는 항상 거절한다.
         if (apiKey.isBlank()
                 || key == null
