@@ -4,7 +4,7 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 import requests
-from common import CHAT, notify, telegram
+from common import CHAT, SLIDES, notify, telegram
 
 API = "https://graph.facebook.com/v27.0"
 
@@ -51,7 +51,7 @@ def main():
         return
     user = os.environ["IG_USER_ID"]
     base = f"{os.environ['MEDIA_BASE_URL']}/{day}"
-    children = [call("post", f"{user}/media", image_url=f"{base}/{i}.jpg", is_carousel_item="true")["id"] for i in range(1, 5)]
+    children = [call("post", f"{user}/media", image_url=f"{base}/{i}.jpg", is_carousel_item="true")["id"] for i in range(1, SLIDES + 1)]
     for child in children:
         wait(child)
     text = (out / "caption.txt").read_text(encoding="utf-8")

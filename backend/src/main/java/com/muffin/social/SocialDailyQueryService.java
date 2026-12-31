@@ -35,7 +35,7 @@ public class SocialDailyQueryService {
         List<Object[]> candidates = entityManager
                 .createQuery(
                         """
-                        SELECT n.id, n.title, n.viewCount FROM News n
+                        SELECT n.id, n.title, n.viewCount, n.summary FROM News n
                         WHERE n.status = :status AND n.deletedAt IS NULL AND n.publishedAt >= :since
                         ORDER BY n.viewCount DESC, n.publishedAt DESC
                         """,
@@ -63,7 +63,8 @@ public class SocialDailyQueryService {
                     .setMaxResults(1)
                     .getResultList();
             if (!sector.isEmpty()) {
-                items.add(new SocialDailyResponse.Item((Long) row[0], (String) row[1], sector.get(0), (Long) row[2]));
+                items.add(new SocialDailyResponse.Item(
+                        (Long) row[0], (String) row[1], (String) row[3], sector.get(0), (Long) row[2]));
             }
             if (items.size() == NEWS_COUNT) {
                 break;

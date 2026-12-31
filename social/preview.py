@@ -5,7 +5,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 import requests
 import render
-from common import CHAT, notify, telegram
+from common import CHAT, SLIDES, notify, telegram
 
 WEEKDAYS = "월화수목금토일"
 
@@ -31,9 +31,10 @@ def build(data, out):
     if len(data["news"]) < 3:
         raise ValueError(f"뉴스가 {len(data['news'])}개뿐입니다.")
     out.mkdir(parents=True, exist_ok=True)
-    render.briefing(data["headline"], out / "1.jpg")
+    render.briefing(today, data["headline"], [n["title"] for n in data["news"]], out / "1.jpg")
     for i, item in enumerate(data["news"], 2):
-        render.news(item["title"], item["sectorCode"], out / f"{i}.jpg")
+        render.news(item["title"], item.get("summary") or "", item["sectorCode"], out / f"{i}.jpg")
+    render.outro(out / f"{SLIDES}.jpg")
     text = caption(today, [n["sectorCode"] for n in data["news"]])
     (out / "caption.txt").write_text(text, encoding="utf-8")
     return text
@@ -48,7 +49,7 @@ def main():
         notify("오늘 게시물은 이미 올라갔어요.")
         return
     text = build(data, out)
-    files = {f"p{i}": (out / f"{i}.jpg").open("rb") for i in range(1, 5)}
+    files = {f"p{i}": (out / f"{i}.jpg").open("rb") for i in range(1, SLIDES + 1)}
     media = [{"type": "photo", "media": f"attach://{name}"} for name in files]
     telegram("sendMediaGroup", data={"chat_id": CHAT(), "media": json.dumps(media)}, files=files)
     sent = notify(text + "\n\n———\n18:00 전에 '승인'이라고 답장하면 게시해요.")

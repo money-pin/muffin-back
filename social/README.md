@@ -1,6 +1,6 @@
 # 인스타 자동 게시
 
-17:00 미리보기(텔레그램) → '승인' 답장 → 18:00 캐러셀 게시.
+17:00 미리보기(텔레그램) → '승인' 답장 → 18:00 캐러셀 게시 (브리핑 1장 + 뉴스 3장 + 마무리 1장).
 
 ## 설정
 1. 서버: AWS SSM Parameter Store에 `SOCIAL_API_KEY`(긴 무작위 문자열)를 추가하고 배포한다.
@@ -11,7 +11,7 @@
    `TELEGRAM_TOKEN`, `TELEGRAM_CHAT_ID`.
 5. cron-job.org: 매일 17:00, 18:00 (Asia/Seoul)에
    `POST https://api.github.com/repos/money-pin/muffin-back/actions/workflows/instagram.yml/dispatches`
-   본문 `{"ref":"main","inputs":{"mode":"preview"}}` (18:00은 `publish`).
+   본문 `{"ref":"dev","inputs":{"mode":"preview"}}` (18:00은 `publish`).
    헤더 `Authorization: Bearer <이 저장소의 Actions 쓰기 권한만 가진 토큰>`.
 
 ## 알아둘 것
