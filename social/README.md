@@ -11,7 +11,7 @@
    `TELEGRAM_TOKEN`, `TELEGRAM_CHAT_ID`.
 5. cron-job.org: 매일 17:00, 18:00 (Asia/Seoul)에
    `POST https://api.github.com/repos/money-pin/muffin-back/actions/workflows/instagram.yml/dispatches`
-   본문 `{"ref":"main","inputs":{"mode":"preview"}}` (18:00은 `publish`).
+   본문 `{"ref":"dev","inputs":{"mode":"preview"}}` (18:00은 `publish`).
    헤더 `Authorization: Bearer <이 저장소의 Actions 쓰기 권한만 가진 토큰>`.
 
 ## 알아둘 것
