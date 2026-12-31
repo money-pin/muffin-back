@@ -10,11 +10,14 @@ from common import CHAT, SLIDES, notify, telegram
 WEEKDAYS = "월화수목금토일"
 
 
-def caption(day, sectors):
+def caption(day, headline, sectors):
+    lines, _ = render.fit(render.clean(headline).rstrip("."), 252, 3650)  # 표지와 같은 줄바꿈
+    quote = "\n".join(lines)
     tags = ["#머핀", "#경제뉴스", "#주식"]
     tags += [f"#{render.SECTORS[s][0]}{'주' if render.SECTORS[s][1] == '주가는' else ''}" for s in dict.fromkeys(sectors)]
     return (
-        "한 장씩 맛보는 오늘의 갓 구운 경제 뉴스 🧁\n"
+        "한 장씩 맛보는 갓 구운 경제 뉴스 🧁\n\n"
+        f"“{quote}”\n\n"
         f"📆 {day.year}년 {day.month}월 {day.day}일 {WEEKDAYS[day.weekday()]}요일\n\n"
         "이 소식이 내 주식에 호재일까, 악재일까?\n"
         "정답과 자세한 내용은 ‘머핀’ 앱에서 확인할 수 있어요!\n\n"
@@ -35,7 +38,7 @@ def build(data, out):
     for i, item in enumerate(data["news"], 2):
         render.news(item["title"], item.get("summary") or "", item["sectorCode"], out / f"{i}.jpg")
     render.outro(out / f"{SLIDES}.jpg")
-    text = caption(today, [n["sectorCode"] for n in data["news"]])
+    text = caption(today, data["headline"], [n["sectorCode"] for n in data["news"]])
     (out / "caption.txt").write_text(text, encoding="utf-8")
     return text
 
