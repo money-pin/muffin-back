@@ -38,6 +38,9 @@ coingecko:
     api-key: ${COINGECKO_API_KEY}
 
 muffin:
+  social:
+    api-key: ${SOCIAL_API_KEY:}
+
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,https://muffin.ai.kr,capacitor://localhost}
 
