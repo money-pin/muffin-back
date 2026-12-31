@@ -3,7 +3,7 @@ package com.muffin.social;
 import com.muffin.briefing.application.query.BriefingQueryService;
 import com.muffin.briefing.domain.enums.BriefingStatus;
 import com.muffin.briefing.presentation.dto.BriefingResponse;
-import com.muffin.news.domain.news.NewsStatus;
+import com.muffin.news.domain.news.enums.NewsStatus;
 import com.muffin.news.domain.sectorimpact.enums.ImpactType;
 import jakarta.persistence.EntityManager;
 import java.time.Clock;
