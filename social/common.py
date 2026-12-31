@@ -1,6 +1,8 @@
 import os
 import requests
 
+SLIDES = 5  # 브리핑 1 + 뉴스 3 + 마무리 1
+
 CHAT = lambda: os.environ["TELEGRAM_CHAT_ID"]
 
 
