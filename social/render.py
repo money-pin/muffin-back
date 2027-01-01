@@ -11,7 +11,7 @@ SECTORS = {
     "DEPOSIT": ("예금", "금리는"), "SEMICONDUCTOR": ("반도체", "주가는"), "ENERGY": ("에너지", "주가는"),
 }
 LEFT, MAX_WIDTH = 360, 3600
-GRAY, DATE_GRAY, ORANGE = (98, 98, 98), (163, 160, 157), (244, 108, 14)
+GRAY, ORANGE = (98, 98, 98), (244, 108, 14)
 
 
 def font(weight, size):
@@ -37,11 +37,11 @@ def wrap(text, f, width, max_lines):
     return None
 
 
-def fit(text, size, width=MAX_WIDTH):
-    """최대 3줄에 들어갈 때까지 글자를 줄인다."""
+def fit(text, size, width=MAX_WIDTH, max_lines=3):
+    """최대 max_lines줄에 들어갈 때까지 글자를 줄인다."""
     for s in range(size, 159, -8):
         f = font("Bold", s)
-        if lines := wrap(text, f, width, 3):
+        if lines := wrap(text, f, width, max_lines):
             return lines, f
     raise ValueError(f"제목이 너무 깁니다: {text}")
 
@@ -77,19 +77,24 @@ def save(image, path):
     image.resize((1080, 1350), Image.LANCZOS).save(path, quality=95)
 
 
+def headline_fit(text):
+    """표지 제목은 두 줄까지. 캡션도 같은 줄바꿈을 쓴다."""
+    return fit(clean(text), 268, 3520, max_lines=2)
+
+
 def briefing(day, headline, titles, path):
     image = Image.open(A / "briefing_bg.png").convert("RGB")
-    image.paste(Image.open(A / "briefing_header.png"), (300, 820))
     draw = ImageDraw.Draw(image)
-    small = font("Medium", 120)
-    put(draw, 325, 339, f"{day:%Y.%m.%d}", small, DATE_GRAY)
-    put(draw, 3922 - small.getlength("@muffin.ai.kr"), 339, "@muffin.ai.kr", small, DATE_GRAY)
-    medium = font("Medium", 146)
+    medium = font("Medium", 150)
+    date = f"{day:%Y.%m.%d}({'월화수목금토일'[day.weekday()]})"
+    put(draw, 3980 - medium.getbbox(date)[2], 467, date, medium, ORANGE)
     for i, text in enumerate(titles):
-        put(draw, 330, 2943 + 284 * i, ellipsize(clean(text), medium, MAX_WIDTH), medium, GRAY)
-    lines, f = fit(clean(headline), 252, 3650)
+        put(draw, 337, 2564 + 293 * i, ellipsize(clean(text), medium, MAX_WIDTH), medium, GRAY)
+    lines, f = headline_fit(headline)
     for i, line in enumerate(lines):  # 마지막 줄 위치를 고정하고 위로 쌓는다
-        put(draw, 325, 4511 - 372 * (len(lines) - 1 - i), line, f, ORANGE)
+        top = 4155 - 436 * (len(lines) - 1 - i)
+        draw.rectangle((316, top - 63, 394 + f.getlength(line) + 86, top + 304), fill=ORANGE)
+        put(draw, 394, top, line, f, "white")
     save(image, path)
 
 
