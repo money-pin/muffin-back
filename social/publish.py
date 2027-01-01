@@ -1,4 +1,4 @@
-"""18:00 - 미리보기에 '승인' 답장이 있으면 캐러셀로 게시한다."""
+"""12:00 - 미리보기에 '승인' 답장이 있으면 캐러셀로 게시한다."""
 import json, os, sys, time
 from datetime import datetime
 from pathlib import Path
