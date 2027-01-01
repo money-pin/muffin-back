@@ -1,4 +1,4 @@
-"""11:00 - 데이터를 받아 이미지와 캡션을 만들고 텔레그램으로 보낸다."""
+"""11:00 (못 올린 날은 16:00에 다시) - 데이터를 받아 이미지와 캡션을 만들고 텔레그램으로 보낸다."""
 import json, os, sys
 from datetime import datetime
 from pathlib import Path
@@ -49,13 +49,14 @@ def main():
     data = response.json()
     out = Path(os.environ["MEDIA_DIR"]) / data["date"]
     if (out / "published").exists():
-        notify("오늘 게시물은 이미 올라갔어요.")
+        print("오늘 게시물은 이미 올라갔어요.")  # 16:00 재시도는 조용히 넘어간다
         return
     text = build(data, out)
     files = {f"p{i}": (out / f"{i}.jpg").open("rb") for i in range(1, SLIDES + 1)}
     media = [{"type": "photo", "media": f"attach://{name}"} for name in files]
     telegram("sendMediaGroup", data={"chat_id": CHAT(), "media": json.dumps(media)}, files=files)
-    sent = notify(text + "\n\n———\n12:00 전에 '승인'이라고 답장하면 게시해요.")
+    deadline = "12:00" if datetime.now(ZoneInfo("Asia/Seoul")).hour < 12 else "17:00"
+    sent = notify(text + f"\n\n———\n{deadline} 전에 '승인'이라고 답장하면 게시해요.")
     (out / "manifest.json").write_text(json.dumps({"message_id": sent["message_id"]}))
 
 

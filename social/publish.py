@@ -1,4 +1,4 @@
-"""12:00 - 미리보기에 '승인' 답장이 있으면 캐러셀로 게시한다."""
+"""12:00 (못 올린 날은 17:00에 다시) - 미리보기에 '승인' 답장이 있으면 캐러셀로 게시한다."""
 import json, os, sys, time
 from datetime import datetime
 from pathlib import Path
@@ -47,7 +47,9 @@ def main():
         notify("오늘 미리보기가 없어서 게시하지 않았어요.")
         return
     if not approved(json.loads((out / "manifest.json").read_text())["message_id"]):
-        notify("'승인' 답장이 없어서 게시하지 않았어요. 답장한 뒤 publish를 다시 실행하면 올라가요.")
+        retry = datetime.now(ZoneInfo("Asia/Seoul")).hour < 16
+        next_step = "16:00에 미리보기를 다시 보낼게요." if retry else "오늘은 더 올리지 않아요."
+        notify(f"'승인' 답장이 없어서 게시하지 않았어요. {next_step}")
         return
     user = os.environ["IG_USER_ID"]
     base = f"{os.environ['MEDIA_BASE_URL']}/{day}"
