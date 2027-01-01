@@ -34,7 +34,8 @@ public class SocialDailyQueryService {
         // 앱의 오늘의 브리핑에 담긴 뉴스를 같은 순서로 쓴다. 오늘 발행분이 없으면 비운다.
         List<SocialDailyResponse.Item> items = new ArrayList<>();
         if (headline != null) {
-            for (BriefingResponse.Issue issue : briefing.issues().stream().limit(NEWS_COUNT).toList()) {
+            for (BriefingResponse.Issue issue :
+                    briefing.issues().stream().limit(NEWS_COUNT).toList()) {
                 items.add(toItem(issue));
             }
         }
