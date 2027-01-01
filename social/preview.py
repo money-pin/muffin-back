@@ -14,7 +14,7 @@ def caption(day, headline, sectors):
     lines, _ = render.fit(render.clean(headline).rstrip("."), 252, 3650)  # 표지와 같은 줄바꿈
     quote = "\n".join(lines)
     tags = ["#머핀", "#경제뉴스", "#주식"]
-    tags += [f"#{render.SECTORS[s][0]}{'주' if render.SECTORS[s][1] == '주가는' else ''}" for s in dict.fromkeys(sectors)]
+    tags += [f"#{render.SECTORS[s][0]}{'주' if render.SECTORS[s][1] == '주가는' else ''}" for s in dict.fromkeys(sectors) if s]
     return (
         "한 장씩 맛보는 갓 구운 경제 뉴스 🧁\n\n"
         f"“{quote}”\n\n"

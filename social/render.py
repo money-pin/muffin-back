@@ -104,6 +104,13 @@ def news(title, summary, sector, path):
     for i, line in enumerate(fill(clean(summary), medium, 3400, 5)):
         put(draw, LEFT, top + 192 * i, line, medium, GRAY)
 
+    if sector:
+        sector_row(image, draw, sector)
+    image.paste(Image.open(A / "buttons.png"), (1100, 4420))
+    save(image, path)
+
+
+def sector_row(image, draw, sector):
     name, suffix = SECTORS[sector]
     icon = Image.open(A / "icons" / f"{sector}.png").convert("RGBA")
     box = icon.getbbox()
@@ -114,8 +121,6 @@ def news(title, summary, sector, path):
     put(draw, x, 4140, name, label)
     image.paste(icon, (round(x + a + 16), 4124), icon)
     put(draw, x + a + 16 + icon.width + 64, 4140, suffix, label)
-    image.paste(Image.open(A / "buttons.png"), (1100, 4420))
-    save(image, path)
 
 
 def outro(path):
