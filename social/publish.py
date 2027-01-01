@@ -1,4 +1,4 @@
-"""18:00 - 미리보기에 '승인' 답장이 있으면 캐러셀로 게시한다."""
+"""12:00 - 미리보기에 '승인' 답장이 있으면 캐러셀로 게시한다."""
 import json, os, sys, time
 from datetime import datetime
 from pathlib import Path
@@ -67,5 +67,8 @@ if __name__ == "__main__":
         main()
     except Exception as error:
         # 요청 예외에는 토큰이 든 URL이 섞일 수 있어 종류만 보낸다.
-        notify(f"게시에 실패했어요: {type(error).__name__}. Actions 로그와 인스타 계정을 확인해 주세요.")
+        # RuntimeError는 토큰 없이 우리가 만든 메시지라 원인을 그대로 남긴다.
+        detail = str(error) if isinstance(error, RuntimeError) else ""
+        print(type(error).__name__, detail)
+        notify(f"게시에 실패했어요: {type(error).__name__} {detail}\nActions 로그와 인스타 계정을 확인해 주세요.")
         sys.exit(1)

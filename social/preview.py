@@ -1,4 +1,4 @@
-"""17:00 - 데이터를 받아 이미지와 캡션을 만들고 텔레그램으로 보낸다."""
+"""11:00 - 데이터를 받아 이미지와 캡션을 만들고 텔레그램으로 보낸다."""
 import json, os, sys
 from datetime import datetime
 from pathlib import Path
@@ -11,8 +11,8 @@ WEEKDAYS = "월화수목금토일"
 
 
 def caption(day, headline, sectors):
-    lines, _ = render.fit(render.clean(headline).rstrip("."), 252, 3650)  # 표지와 같은 줄바꿈
-    quote = "\n".join(lines)
+    lines, _ = render.headline_fit(headline)  # 표지와 같은 줄바꿈
+    quote = "\n".join(lines).rstrip(".")
     tags = ["#머핀", "#경제뉴스", "#주식"]
     tags += [f"#{render.SECTORS[s][0]}{'주' if render.SECTORS[s][1] == '주가는' else ''}" for s in dict.fromkeys(sectors) if s]
     return (
@@ -55,7 +55,7 @@ def main():
     files = {f"p{i}": (out / f"{i}.jpg").open("rb") for i in range(1, SLIDES + 1)}
     media = [{"type": "photo", "media": f"attach://{name}"} for name in files]
     telegram("sendMediaGroup", data={"chat_id": CHAT(), "media": json.dumps(media)}, files=files)
-    sent = notify(text + "\n\n———\n18:00 전에 '승인'이라고 답장하면 게시해요.")
+    sent = notify(text + "\n\n———\n12:00 전에 '승인'이라고 답장하면 게시해요.")
     (out / "manifest.json").write_text(json.dumps({"message_id": sent["message_id"]}))
 
 
