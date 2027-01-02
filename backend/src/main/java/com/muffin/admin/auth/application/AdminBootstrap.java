@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
 public class AdminBootstrap implements ApplicationRunner {
 
     /** 잘못된 해시로 만들면 아무도 로그인할 수 없고 다음 기동에도 다시 만들지 않으므로 형식을 끝까지 본다. */
-    private static final Pattern BCRYPT = Pattern.compile("^\\$2[aby]\\$\\d{2}\\$[./A-Za-z0-9]{53}$");
+    private static final Pattern BCRYPT = Pattern.compile("^\\$2[aby]\\$(0[4-9]|[12]\\d|3[01])\\$[./A-Za-z0-9]{53}$");
 
     private static final String DEFAULT_NAME = "관리자";
 

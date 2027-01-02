@@ -39,6 +39,7 @@ class AdminBootstrapTest {
     void ignoresInvalidValues() {
         bootstrap("first", "plain-password").run(null);
         bootstrap("first", "$2a$10$tooshort").run(null);
+        bootstrap("first", HASH.replace("$10$", "$32$")).run(null);
         bootstrap("first", "").run(null);
         bootstrap("", HASH).run(null);
 

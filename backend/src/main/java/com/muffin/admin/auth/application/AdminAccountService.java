@@ -11,9 +11,13 @@ import com.muffin.admin.auth.presentation.dto.CreateAdminRequest;
 import com.muffin.admin.auth.presentation.dto.UpdateAdminRequest;
 import com.muffin.admin.common.AdminErrorCode;
 import com.muffin.admin.common.AdminException;
+import com.muffin.global.apiPayload.code.GeneralErrorCode;
+import com.muffin.global.apiPayload.exception.GeneralException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -70,7 +74,7 @@ public class AdminAccountService {
 
     @Transactional
     public AdminInfoResponse update(Long actorId, Long adminId, UpdateAdminRequest request) {
-        Admin admin = getForUpdate(adminId);
+        Admin admin = getTargetForUpdate(actorId, adminId);
         Map<String, Object> before = new LinkedHashMap<>();
         Map<String, Object> after = new LinkedHashMap<>();
 
@@ -120,6 +124,21 @@ public class AdminAccountService {
         admin.changePassword(passwordEncoder.encode(request.newPassword()));
         adminAuditLogger.log(
                 adminId, AuditAction.UPDATE, AuditTargetType.ADMIN, adminId, null, Map.of("password", "reset"));
+    }
+
+    /** 두 관리자가 동시에 서로를 비활성화해 아무도 로그인할 수 없게 되지 않도록, 요청한 관리자도 잠그고 다시 확인한다. */
+    private Admin getTargetForUpdate(Long actorId, Long targetId) {
+        Map<Long, Admin> admins = adminRepository.findAllByIdForUpdate(List.of(actorId, targetId)).stream()
+                .collect(Collectors.toMap(Admin::getId, Function.identity()));
+        Admin actor = admins.get(actorId);
+        if (actor == null || !actor.isEnabled()) {
+            throw new GeneralException(GeneralErrorCode.UNAUTHORIZED);
+        }
+        Admin target = admins.get(targetId);
+        if (target == null) {
+            throw new AdminException(AdminErrorCode.ADMIN_NOT_FOUND);
+        }
+        return target;
     }
 
     private Admin getForUpdate(Long adminId) {

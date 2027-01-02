@@ -1,6 +1,7 @@
 package com.muffin.admin.auth.presentation;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -11,11 +12,14 @@ import com.jayway.jsonpath.JsonPath;
 import com.muffin.admin.audit.domain.AdminAuditLog;
 import com.muffin.admin.audit.domain.AdminAuditLogRepository;
 import com.muffin.admin.audit.domain.AuditAction;
+import com.muffin.admin.auth.application.AdminAccountService;
 import com.muffin.admin.auth.domain.Admin;
 import com.muffin.admin.auth.domain.AdminRepository;
 import com.muffin.admin.auth.infrastructure.AdminJwtProvider;
+import com.muffin.admin.auth.presentation.dto.UpdateAdminRequest;
+import com.muffin.global.apiPayload.exception.GeneralException;
+import java.time.Clock;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -49,6 +53,12 @@ class AdminAccountIntegrationTest {
 
     @Autowired
     private AdminJwtProvider adminJwtProvider;
+
+    @Autowired
+    private AdminAccountService adminAccountService;
+
+    @Autowired
+    private Clock clock;
 
     private Long actorId;
     private String bearer;
@@ -101,6 +111,23 @@ class AdminAccountIntegrationTest {
     }
 
     @Test
+    @DisplayName("요청하는 사이 비활성화된 관리자는 다른 관리자를 비활성화할 수 없다 (서로 비활성화해 모두 막히는 경우)")
+    void disabledActorCannotDisableOthers() {
+        Long targetId = adminRepository
+                .save(Admin.create("other", passwordEncoder.encode("other-password"), "다른 관리자"))
+                .getId();
+        Admin actor = adminRepository.findById(actorId).orElseThrow();
+        actor.disable();
+        adminRepository.save(actor);
+
+        assertThatThrownBy(
+                        () -> adminAccountService.update(actorId, targetId, new UpdateAdminRequest(null, false, null)))
+                .isInstanceOf(GeneralException.class);
+
+        assertThat(adminRepository.findById(targetId).orElseThrow().isEnabled()).isTrue();
+    }
+
+    @Test
     @DisplayName("이미 있는 아이디로는 만들 수 없다")
     void duplicateLoginId() throws Exception {
         createAdmin("operator", "secret-password")
@@ -140,8 +167,7 @@ class AdminAccountIntegrationTest {
     @DisplayName("종료일에 생긴 이력도 조회된다")
     void auditToDateIsInclusive() throws Exception {
         createAdmin("new-admin", "secret-password").andExpect(status().isOk());
-        // createdAt은 JVM 시간대로 저장된다.
-        String today = LocalDate.now(ZoneId.systemDefault()).toString();
+        String today = LocalDate.now(clock).toString();
 
         mockMvc.perform(get("/api/admin/audit-logs")
                         .param("from", today)
