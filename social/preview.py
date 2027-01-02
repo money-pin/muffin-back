@@ -5,7 +5,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 import requests
 import render
-from common import CHAT, SLIDES, notify, telegram
+from common import CHAT, SLIDES, last_reply, notify, telegram
 
 WEEKDAYS = "월화수목금토일"
 
@@ -51,13 +51,19 @@ def main():
     if (out / "published").exists():
         print("오늘 게시물은 이미 올라갔어요.")  # 16:00 재시도는 조용히 넘어간다
         return
+    manifest = out / "manifest.json"
+    if (out / "cancelled").exists() or (manifest.exists() and last_reply(json.loads(manifest.read_text())["message_id"]) == "취소"):
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "cancelled").touch()
+        print("오늘은 취소했어요.")
+        return
     text = build(data, out)
     files = {f"p{i}": (out / f"{i}.jpg").open("rb") for i in range(1, SLIDES + 1)}
     media = [{"type": "photo", "media": f"attach://{name}"} for name in files]
     telegram("sendMediaGroup", data={"chat_id": CHAT(), "media": json.dumps(media)}, files=files)
     deadline = "12:00" if datetime.now(ZoneInfo("Asia/Seoul")).hour < 12 else "17:00"
-    sent = notify(text + f"\n\n———\n{deadline} 전에 '승인'이라고 답장하면 게시해요.")
-    (out / "manifest.json").write_text(json.dumps({"message_id": sent["message_id"]}))
+    sent = notify(text + f"\n\n———\n{deadline}에 자동으로 게시해요. 올리지 않으려면 그 전에 '취소'라고 답장하세요.")
+    manifest.write_text(json.dumps({"message_id": sent["message_id"], "auto": True}))
 
 
 if __name__ == "__main__":

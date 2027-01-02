@@ -16,3 +16,14 @@ def telegram(method, **kwargs):
 
 def notify(text):
     return telegram("sendMessage", data={"chat_id": CHAT(), "text": text})
+
+
+def last_reply(message_id):
+    """미리보기 뒤에 같은 채팅에서 마지막으로 온 '취소' 또는 '승인'. 없으면 None."""
+    answer = None
+    for update in telegram("getUpdates", data={"limit": 100, "offset": -100}):
+        m = update.get("message", {})
+        text = m.get("text", "").strip()
+        if str(m.get("chat", {}).get("id")) == CHAT() and m.get("message_id", 0) > message_id and text in ("취소", "승인"):
+            answer = text
+    return answer
