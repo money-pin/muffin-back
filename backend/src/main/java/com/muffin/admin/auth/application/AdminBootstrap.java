@@ -2,6 +2,7 @@ package com.muffin.admin.auth.application;
 
 import com.muffin.admin.auth.domain.Admin;
 import com.muffin.admin.auth.domain.AdminRepository;
+import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
@@ -18,7 +19,9 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class AdminBootstrap implements ApplicationRunner {
 
-    private static final String BCRYPT_PREFIX = "$2";
+    /** 잘못된 해시로 만들면 아무도 로그인할 수 없고 다음 기동에도 다시 만들지 않으므로 형식을 끝까지 본다. */
+    private static final Pattern BCRYPT = Pattern.compile("^\\$2[aby]\\$\\d{2}\\$[./A-Za-z0-9]{53}$");
+
     private static final String DEFAULT_NAME = "관리자";
 
     private final AdminProperties properties;
@@ -30,7 +33,7 @@ public class AdminBootstrap implements ApplicationRunner {
         if (bootstrap == null || isBlank(bootstrap.loginId()) || isBlank(bootstrap.passwordHash())) {
             return;
         }
-        if (!bootstrap.passwordHash().startsWith(BCRYPT_PREFIX)) {
+        if (!BCRYPT.matcher(bootstrap.passwordHash()).matches()) {
             log.warn("ADMIN_BOOTSTRAP_PASSWORD_HASH가 BCrypt 해시가 아니라 첫 관리자를 만들지 않습니다.");
             return;
         }

@@ -38,6 +38,7 @@ class AdminBootstrapTest {
     @DisplayName("BCrypt 해시가 아니거나 값이 비면 만들지 않는다")
     void ignoresInvalidValues() {
         bootstrap("first", "plain-password").run(null);
+        bootstrap("first", "$2a$10$tooshort").run(null);
         bootstrap("first", "").run(null);
         bootstrap("", HASH).run(null);
 

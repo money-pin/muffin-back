@@ -19,6 +19,7 @@ public enum AdminErrorCode implements BaseErrorCode {
 
     ADMIN_NOT_FOUND(HttpStatus.NOT_FOUND, "ADMIN_404_001", "관리자를 찾을 수 없습니다."),
     DUPLICATE_LOGIN_ID(HttpStatus.CONFLICT, "ADMIN_409_001", "이미 사용 중인 아이디입니다."),
+    TOO_MANY_LOGINS(HttpStatus.TOO_MANY_REQUESTS, "ADMIN_429_001", "로그인 요청이 많습니다. 잠시 후 다시 시도해주세요."),
     NOT_CONFIGURED(HttpStatus.SERVICE_UNAVAILABLE, "ADMIN_503_001", "관리자 로그인이 아직 설정되지 않았습니다.");
 
     private final HttpStatus httpStatus;
