@@ -41,6 +41,16 @@ muffin:
   social:
     api-key: ${SOCIAL_API_KEY:}
 
+  admin:
+    # 비어 있어도 앱은 뜨고 관리자 로그인만 막힌다.
+    jwt-secret: ${ADMIN_JWT_SECRET:}
+    access-token-ttl: 30m
+    refresh-token-ttl: 7d
+    # 관리자가 한 명도 없을 때만 쓰는 첫 계정. 만든 뒤에는 지운다.
+    bootstrap:
+      login-id: ${ADMIN_BOOTSTRAP_LOGIN_ID:}
+      password-hash: ${ADMIN_BOOTSTRAP_PASSWORD_HASH:}
+
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,https://muffin.ai.kr,capacitor://localhost}
 

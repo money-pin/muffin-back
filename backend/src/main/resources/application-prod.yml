@@ -28,3 +28,7 @@ logging:
       customizer: com.muffin.global.logging.DomainJsonMembersCustomizer
   level:
     root: info
+
+springdoc:
+  # API 문서는 누구나 볼 수 있으므로 운영에서는 관리자 API를 빼고 보여준다.
+  paths-to-exclude: /api/admin/**

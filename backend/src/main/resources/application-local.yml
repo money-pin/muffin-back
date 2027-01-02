@@ -30,6 +30,10 @@ toss:
     client-secret: ${TOSS_CLIENT_SECRET:}
 
 muffin:
+  admin:
+    # 로컬 개발 전용 더미 시크릿
+    jwt-secret: ${ADMIN_JWT_SECRET:local-dev-only-admin-jwt-secret-please-change-1234567890}
+
   auth:
     jwt:
       # 로컬 개발 전용 더미 시크릿
