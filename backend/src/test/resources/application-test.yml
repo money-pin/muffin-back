@@ -26,6 +26,9 @@ coingecko:
     api-key: test-api-key
 
 muffin:
+  admin:
+    jwt-secret: test-admin-jwt-secret-for-automated-tests-only-32bytes-minimum
+
   auth:
     jwt:
       secret: test-jwt-secret-key-for-automated-tests-only-32bytes-minimum

@@ -1,0 +1,51 @@
+package com.muffin.admin.auth.application;
+
+import com.muffin.admin.auth.domain.Admin;
+import com.muffin.admin.auth.domain.AdminRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.stereotype.Component;
+
+/**
+ * 관리자가 한 명도 없을 때 설정값으로 첫 계정을 만든다. 이후 계정은 관리자 웹에서 만든다.
+ *
+ * <p>운영 DB에 직접 접속할 수 없어 SQL로 넣는 대신 이 방식을 쓴다. 실패해도 앱 기동을 막지 않는다.
+ */
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class AdminBootstrap implements ApplicationRunner {
+
+    private static final String BCRYPT_PREFIX = "$2";
+    private static final String DEFAULT_NAME = "관리자";
+
+    private final AdminProperties properties;
+    private final AdminRepository adminRepository;
+
+    @Override
+    public void run(ApplicationArguments args) {
+        AdminProperties.Bootstrap bootstrap = properties.bootstrap();
+        if (bootstrap == null || isBlank(bootstrap.loginId()) || isBlank(bootstrap.passwordHash())) {
+            return;
+        }
+        if (!bootstrap.passwordHash().startsWith(BCRYPT_PREFIX)) {
+            log.warn("ADMIN_BOOTSTRAP_PASSWORD_HASH가 BCrypt 해시가 아니라 첫 관리자를 만들지 않습니다.");
+            return;
+        }
+        try {
+            if (adminRepository.count() > 0) {
+                return;
+            }
+            adminRepository.save(Admin.create(bootstrap.loginId(), bootstrap.passwordHash(), DEFAULT_NAME));
+            log.info("첫 관리자 계정을 만들었습니다. ADMIN_BOOTSTRAP_* 값은 이제 지워도 됩니다.");
+        } catch (RuntimeException e) {
+            log.error("첫 관리자 계정을 만들지 못했습니다.", e);
+        }
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
+}
