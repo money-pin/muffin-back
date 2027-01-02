@@ -1,21 +1,12 @@
-"""12:00 (못 올린 날은 17:00에 다시) - 미리보기에 '승인' 답장이 있으면 캐러셀로 게시한다."""
+"""12:00 (못 올린 날은 17:00에 다시) - '취소' 답장이 없으면 캐러셀로 게시한다."""
 import json, os, sys, time
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 import requests
-from common import CHAT, SLIDES, notify, telegram
+from common import SLIDES, last_reply, notify
 
 API = "https://graph.facebook.com/v27.0"
-
-
-def approved(message_id):
-    for update in telegram("getUpdates", data={"limit": 100, "offset": -100}):
-        m = update.get("message", {})
-        # 같은 채팅에서 오늘 미리보기 뒤에 온 '승인'만 인정한다.
-        if str(m.get("chat", {}).get("id")) == CHAT() and m.get("message_id", 0) > message_id and m.get("text", "").strip() == "승인":
-            return True
-    return False
 
 
 def call(method, path, **params):
@@ -41,15 +32,20 @@ def wait(container):
 def main():
     day = datetime.now(ZoneInfo("Asia/Seoul")).date().isoformat()
     out = Path(os.environ["MEDIA_DIR"]) / day
-    if (out / "published").exists():
+    if (out / "published").exists() or (out / "cancelled").exists():
         return
     if not (out / "manifest.json").exists():
         notify("오늘 미리보기가 없어서 게시하지 않았어요.")
         return
-    if not approved(json.loads((out / "manifest.json").read_text())["message_id"]):
-        retry = datetime.now(ZoneInfo("Asia/Seoul")).hour < 16
-        next_step = "16:00에 미리보기를 다시 보낼게요." if retry else "오늘은 더 올리지 않아요."
-        notify(f"'승인' 답장이 없어서 게시하지 않았어요. {next_step}")
+    manifest = json.loads((out / "manifest.json").read_text())
+    answer = last_reply(manifest["message_id"])
+    if answer == "취소":
+        (out / "cancelled").touch()
+        notify("'취소' 답장이 있어 오늘은 게시하지 않아요.")
+        return
+    # 자동 게시 안내 없이 보낸 예전 미리보기는 '승인'이 있어야 올린다.
+    if not manifest.get("auto") and answer != "승인":
+        notify("'승인' 답장이 없어서 게시하지 않았어요.")
         return
     user = os.environ["IG_USER_ID"]
     base = f"{os.environ['MEDIA_BASE_URL']}/{day}"
@@ -59,8 +55,14 @@ def main():
     text = (out / "caption.txt").read_text(encoding="utf-8")
     carousel = call("post", f"{user}/media", media_type="CAROUSEL", children=",".join(children), caption=text)["id"]
     wait(carousel)
-    call("post", f"{user}/media_publish", creation_id=carousel)
-    (out / "published").write_text(carousel)
+    # 응답이 끊기면 올라갔는지 알 수 없다. 중복 게시를 막으려고 먼저 표시하고, 인스타가 거절했을 때만 지운다.
+    marker = out / "published"
+    marker.write_text(carousel)
+    try:
+        call("post", f"{user}/media_publish", creation_id=carousel)
+    except RuntimeError:
+        marker.unlink()
+        raise
     notify("인스타에 게시했어요 ✅")
 
 
